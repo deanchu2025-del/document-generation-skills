@@ -5,11 +5,11 @@ Enterprise document generation skill suite for AI agents. Based on a two-layer a
 ## Architecture
 
 ```
-document-generator (generic)     → Orchestrates plan-generate-review workflow
-solution-blueprint-skill (biz)   → Declares blueprint document structure & rules  
-business-arch-chapter-skill (biz)→ Declares business architecture chapter specs
-func-arch-chapter-skill (biz)    → Declares functional architecture chapter specs
-docx / pdf / pptx (format)       → Final file assembly (not included, use existing)
+document-generator (generic)       → Orchestrates plan-generate-review workflow
+solution-blueprint-skill (biz)     → Project-level blueprint (全业务域蓝图)
+domain-blueprint-skill (biz)       → Domain-level blueprint (业务域分册蓝图)
+process-chapter-skill (chapter)    → Standardized process sub-chapter template
+docx / pdf / pptx (format)         → Final file assembly (not included, use existing)
 ```
 
 ## Skills
@@ -22,14 +22,14 @@ The core orchestrator. Defines the universal 5-phase document generation protoco
 4. **Assemble** — JSON intermediate layer → format skill (docx/pdf/pptx)
 5. **Archive** — Write metadata to document index
 
-### solution-blueprint-skill (Business)
-Declarative config for enterprise solution blueprints (业务蓝图). Contains: 8-chapter outline template, document elements per chapter, generation strategy presets, static review rules, terminology constraints, and common error warnings.
+### solution-blueprint-skill (Business — Document Level)
+Declarative config for project-level enterprise solution blueprints (项目级业务蓝图). Covers full-scope implementations spanning multiple business domains. Structure: 封面 → 文档控制 → 前言 → 项目概述 → 总体架构规划 → [各业务域详细流程] → 系统配置方案 → 报表与业务单据清单 → 实施路径 → 风险与对策.
 
-### business-arch-chapter-skill (Chapter-level Business)
-Declares sub-structure, table specs (业务域说明表), writing constraints, and validation rules for Business Architecture (业务架构) chapters.
+### domain-blueprint-skill (Business — Document Level)
+Declarative config for domain-level blueprints (业务域分册蓝图). Covers single-domain blueprints with full process detail. Structure: 封面 → 文档控制 → 前言 → 项目概述 → 业务概述与总体蓝图(含基础数据/重点方案) → [各流程分类→流程→场景] → 权限管理 → 客户化开发清单 → 附件.
 
-### func-arch-chapter-skill (Chapter-level Business)
-Declares sub-structure, table specs (产品需求矩阵表, 功能清单表), writing constraints, and validation rules for Functional Architecture (功能架构) chapters.
+### process-chapter-skill (Business — Chapter Level)
+Unified chapter-level skill for all process sub-chapters. Defines the standardized internal structure: 流程信息卡片 → 业务概述 → 流程图 → 流程说明表 → 关键控制点 → 管理提升点 → 详细解决方案 → 客户化开发清单. Supports two detail levels (standard for project-level, detailed for domain-level). Replaces the former `business-arch-chapter-skill` and `func-arch-chapter-skill`.
 
 ## Installation
 
@@ -39,8 +39,8 @@ Copy any skill directory to your agent's skill folder:
 # QoderWork
 cp -r document-generator ~/.qoderwork/skills/
 cp -r solution-blueprint-skill ~/.qoderwork/skills/
-cp -r business-arch-chapter-skill ~/.qoderwork/skills/
-cp -r func-arch-chapter-skill ~/.qoderwork/skills/
+cp -r domain-blueprint-skill ~/.qoderwork/skills/
+cp -r process-chapter-skill ~/.qoderwork/skills/
 ```
 
 ## Extending
