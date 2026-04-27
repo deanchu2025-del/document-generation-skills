@@ -14,7 +14,7 @@ For single-domain blueprints (业务域分册蓝图, e.g. "应付管理蓝图"),
 ## Workflow
 
 ```yaml
-workflow: ["plan", "generate", "review"]
+workflow: ["plan", "confirm_outline", "generate_matrix", "confirm_matrix", "generate", "review"]
 ```
 
 ## Runtime Fetches
@@ -243,6 +243,8 @@ review_rules_static:
   _global:
     - "全文流程编号须与流程清单总表一致"
     - "各章节引用的流程图须实际存在"
+    - "每个已确认需求须在正文中有对应内容承接（需求覆盖度检查）"
+    - "需求跟踪矩阵中覆盖状态为'已覆盖'的需求，对应章节中须有明确的解决方案描述"
 ```
 
 ## Chapter Skill References
@@ -269,3 +271,100 @@ terminology_constraints:
 - 实施范围表列出的模块必须和正文中的业务域章节一一对应
 - 组织范围表中的组织必须和各流程说明中涉及的组织保持一致
 - 系统配置清单中的编码规则必须和各流程中使用的单据编号呼应
+- 需求跟踪矩阵中标记为"已确认"的需求，正文中必须有对应内容承接
+- 需求矩阵中同一需求映射到多个章节时，各章节承接内容不应重复而应互补
+
+## Requirements Matrix Configuration
+
+需求跟踪矩阵配置（基于金蝶 V10.0 标准模板）。document-generator Phase 3 读取此配置生成矩阵。
+
+```yaml
+requirements_matrix:
+  template_path: "templates/需求跟踪矩阵模板.xlsx"  # 标准模板路径
+  output_path: "output/需求跟踪矩阵-v{version}.xlsx"
+
+  # Zone A: 需求定义区（用户输入侧）
+  input_zone:
+    columns:
+      - { key: "requirement_id", name: "需求编号", description: "唯一序号，自动递增", required: true }
+      - { key: "module", name: "模块", description: "需求所属业务模块", required: true }
+      - { key: "source_description", name: "需求源描述", description: "用户原始需求的详细描述", required: true }
+      - { key: "status", name: "需求状态", description: "当前状态", dropdown: true }
+      - { key: "change_status", name: "变更状态", description: "相对基线的变更情况", dropdown: true }
+      - { key: "inclusion_reason", name: "收录理由", description: "需求来源和纳入原因", dropdown: true }
+      - { key: "owner", name: "所有者", description: "需求责任人", required: false }
+      - { key: "source", name: "来源", description: "需求获取渠道", required: false }
+      - { key: "priority", name: "优先级别", description: "优先级", dropdown: true }
+      - { key: "version", name: "版本", description: "需求纳入的版本号", required: false }
+      - { key: "stability", name: "稳定性", description: "需求成熟度", dropdown: true }
+      - { key: "complexity", name: "复杂度", description: "实现难度", dropdown: true }
+      - { key: "acceptance_criteria", name: "验收标准", description: "需求验收的具体标准描述", required: false }
+
+  # Zone B: 蓝图映射区（AI 生成，用户确认）
+  mapping_zone:
+    columns:
+      - { key: "mapped_chapter", name: "对应蓝图章节", description: "该需求映射到的蓝图章节名称（可1对多，分号分隔）" }
+      - { key: "mapped_process_id", name: "对应流程编号", description: "该需求映射到的流程编号（如 FIN-AP-01-01）" }
+      - { key: "coverage_status", name: "覆盖状态", description: "已覆盖 / 部分覆盖 / 未覆盖", dropdown: true }
+      - { key: "mapping_notes", name: "映射备注", description: "部分覆盖或未覆盖时的说明和建议" }
+
+  # Zone C: 交付追踪区（项目管理侧，蓝图阶段主要回填设计文档列）
+  delivery_zone:
+    columns:
+      - { key: "design_doc", name: "设计文档（版本，日期，内容）", description: "蓝图/设计文档的交付追踪" }
+      - { key: "code", name: "代码（版本，日期，内容）", description: "开发交付追踪" }
+      - { key: "test_case", name: "测试用例（版本，日期，内容）", description: "测试交付追踪" }
+      - { key: "acceptance", name: "验收交付（版本，日期，可交付成果）", description: "最终验收追踪" }
+
+  # 数据有效性（下拉选项源）
+  dropdown_sources:
+    需求状态: [需求调研中, 需求待确认, 需求已确认, 需求设计, 需求开发, 需求测试, 需求关闭]
+    变更状态: [原始, 变更, 新增, 删除]
+    收录理由: [客户要求, 标委会要求, 自身业务需要, 对接业务需要, 其他]
+    优先级别: [低, 中, 高]
+    稳定性: [可修改需求, 可复用需求, 无歧义需求, 可开发需求, 其他]
+    复杂度: [一般, 较复杂, 复杂, 非常复杂]
+    覆盖状态: [已覆盖, 部分覆盖, 未覆盖]
+```
+
+## Matrix Mapping Rules
+
+定义需求模块→业务域→蓝图章节→流程编号的映射逻辑，供 document-generator Phase 3 使用。
+
+```yaml
+matrix_mapping_rules:
+  # 模块到业务域的默认映射
+  module_to_domain:
+    供应商管理: "供应链-采购"
+    采购管理: "供应链-采购"
+    仓储管理: "供应链-仓储"
+    应付管理: "财务-应付"
+    应收管理: "财务-应收"
+    总账管理: "财务-总账"
+    费用管理: "财务-费用"
+    固定资产: "财务-固定资产"
+    存货核算: "财务-存货核算"
+    生产制造: "生产制造"
+    薪酬管理: "人力-薪酬"
+    组织人事: "人力-组织"
+    假勤管理: "人力-假勤"
+    CRM: "CRM"
+    PLM: "PLM"
+
+  # 业务域到蓝图章节的映射规则
+  domain_to_chapter_pattern: "[业务域N] 业务流程"
+
+  # 流程编号前缀（引用 process_coding 配置）
+  process_id_prefix_source: "process_coding.domain_prefixes"
+
+  # 映射策略
+  mapping_strategy:
+    - "先按模块名匹配 module_to_domain 表"
+    - "再按业务域名定位对应的一级章节"
+    - "在该章节下按需求内容语义匹配最相关的流程子章节"
+    - "如无法匹配到流程级别，则映射到业务域概览章节"
+    - "同一需求可映射到多个流程（1对多），用分号分隔"
+
+  # 自定义扩展说明
+  note: "以上为推荐映射，项目可在 Phase 3 确认时自定义调整"
+```

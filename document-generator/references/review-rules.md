@@ -1,5 +1,7 @@
 # Review Rules Format and Merge Logic
 
+> This reference is consumed by `document-review-skill` (capability skill). The document-generator delegates review logic to document-review-skill; this file defines the rule format and merge algorithm that document-review-skill implements.
+
 ## Rule Sources
 
 Review rules come from three sources, merged in order of precedence:
@@ -30,7 +32,7 @@ Each rule is a structured object:
 
 **Fields**:
 - `chapter`: Which chapter this rule applies to (or `"*"` for all chapters)
-- `dimension`: `"content"` (rule check) or `"format"` (visual check)
+- `dimension`: `"content"` (rule check) or `"format"` (visual check) or `"requirements"` (requirements coverage check)
 - `rule`: The actual check criterion in natural language
 - `severity`: `"critical"` (must pass) / `"warning"` (should pass) / `"info"` (nice to have)
 - `source`: `"static"` / `"dynamic"` / `"chapter-skill"` — for traceability
@@ -57,7 +59,7 @@ These apply to ALL chapters regardless of specific rules:
 
 ## Review Execution
 
-Two dimensions run **in parallel** (not sequential):
+Three dimensions run **in parallel** (not sequential):
 
 ### Content Review (Rule Check)
 - Apply all `dimension: "content"` rules for this chapter
@@ -75,10 +77,18 @@ Two dimensions run **in parallel** (not sequential):
   - Font and style consistency
 - Output: list of format issues
 
+### Requirements Coverage Review (Requirements Check)
+- Read mapped requirements from `notes/requirements-matrix.json` for this chapter
+- For each mapped requirement with status "已确认":
+  - Check if the requirement is addressed in the chapter content
+  - Classify as: covered / partial / missing
+  - Record evidence (which section/paragraph addresses the requirement)
+- Output: coverage report with per-requirement status
+
 ### Verdict Logic
 
 ```
-IF any critical issue in content OR format:
+IF any critical issue in content OR format OR requirements:
   verdict = "needs revision"
   feed issue list to generate_sections for targeted rewrite
 

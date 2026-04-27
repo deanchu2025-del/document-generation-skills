@@ -225,6 +225,8 @@ validation_rules:
   - "如流程有判断分支，流程说明表中必须有对应的判断条件描述"
   - "流程信息卡片中的相关流程引用须在同一蓝图中实际存在"
   - "管理提升点至少1条（新系统必然带来管理变化）"
+  - "流程章节须覆盖需求跟踪矩阵中映射到该流程的全部已确认需求点"
+  - "流程说明表和详细解决方案中的描述须体现对映射需求的承接"
 ```
 
 ## Common Error Warnings
@@ -257,6 +259,38 @@ process_coding_examples:
 ```
 
 The process chapter skill does NOT define coding rules itself — it references whatever `process_coding` system the parent document skill declares.
+
+## Capability Skill References
+
+声明流程子章节生成时依赖的通用能力 skill，供 document-generator Phase 4 调用：
+
+```yaml
+capability_skill_refs:
+  # 流程图生成：基于流程说明表自动生成泳道图
+  flowchart_generation: flowchart-generation-skill
+  # 素材检索：检索与该流程相关的素材
+  material_retrieval: material-retrieval-skill
+  # 文档审查：生成后自动审查该流程章节
+  document_review: document-review-skill
+```
+
+## Requirements Coverage
+
+流程章节须承接需求跟踪矩阵中映射到该流程的需求：
+
+```yaml
+requirements_coverage:
+  # document-generator 在 Phase 4 传入该流程的映射需求列表
+  input: "mapped_requirements[]"
+  # 承接方式：需求内容须体现在以下位置之一
+  coverage_locations:
+    - "业务概述（如需求涉及业务场景描述）"
+    - "流程说明表的活动描述（如需求涉及具体操作步骤）"
+    - "详细解决方案（如需求涉及系统配置或会计处理）"
+    - "客户化开发清单（如需求需要开发实现）"
+  # 审查时逐条验证
+  verification: "document-review-skill 在嵌入模式下逐条检查每个映射需求是否被覆盖"
+```
 
 ## Scene Variants
 

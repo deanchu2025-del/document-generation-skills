@@ -56,7 +56,7 @@ Use per-chunk review when the chapter-level business skill has strict validation
 ## Assembly After Chunking
 
 After all chunks are generated and merged into the chapter JSON:
-1. The merged chapter enters the normal review flow (Phase 3, Step 5-6)
+1. The merged chapter enters the normal review flow (Phase 4, Step 6)
 2. If review fails, identify which chunk(s) caused the issue
 3. Regenerate only the affected chunk(s), not the entire chapter
 4. Re-merge and re-review
